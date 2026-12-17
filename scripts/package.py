@@ -10,7 +10,7 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.1.0'
+VERSION = '1.2.0-rc.1'
 NAME = 'Genshin120-ARM64'
 TITLE = f'{NAME}-v{VERSION}'
 EXE = '原神120帧解锁器-ARM64.exe'
@@ -19,13 +19,16 @@ EXE = '原神120帧解锁器-ARM64.exe'
 # including when the packager is run without a Git checkout.
 PUBLIC_FILES = (
     '.gitignore', 'LICENSE', 'README.md', 'README_EN.md', 'VERIFICATION.md', '使用说明.txt',
-    'docs/measurements.md', 'docs/overworld.png', 'docs/scene-change.png',
+    '国际服测试说明.txt',
+    'docs/v1.1.0.md', 'docs/measurements.md', 'docs/overworld.png', 'docs/scene-change.png',
+    'docs/rc1-cn-world.png', 'docs/rc1-cn-teleport.png', 'docs/rc1-cn-window.png',
     'src/client_layout.h', 'src/limit.h', 'src/main.cpp', 'src/package_record.h',
-    'src/platform.h', 'src/version.rc',
+    'src/platform.h', 'src/profiles.h', 'src/discovery.h', 'src/resource.h', 'src/version.rc',
     'scripts/build.sh', 'scripts/measure.py', 'scripts/package.py', 'scripts/plot.py',
     'scripts/snapshot.py', 'scripts/summarize.py', 'scripts/toolchain.sh',
     'tests/audit_binary.py', 'tests/check_client.py', 'tests/compatibility.cpp',
-    'tests/compatibility.sh', 'tests/fixture.cpp', 'tests/quiet.cpp', 'tests/run_isolated.py',
+    'tests/compatibility.sh', 'tests/fixture.cpp', 'tests/fixture_files.py', 'tests/quiet.cpp',
+    'tests/run_isolated.py', 'tests/test_measurements.py',
 )
 
 
@@ -82,7 +85,8 @@ def main():
         if not path.is_file() or path.resolve() != path:
             raise ValueError(f'Missing or linked source file {name}')
         public[name] = path.read_bytes()
-    binary = {EXE: program.read_bytes(), '使用说明.txt': public['使用说明.txt'], 'LICENSE': public['LICENSE']}
+    binary = {EXE: program.read_bytes(), **{path: public[path] for path in
+             ('使用说明.txt', '国际服测试说明.txt', 'LICENSE')}}
     binary['SHA256SUMS.txt'] = checksum_file(binary)
     archives = {
         TITLE+'.zip': zip_bytes({TITLE+'/'+n: b for n, b in binary.items()}),
@@ -98,6 +102,15 @@ def main():
         put(target/name, data)
     put(target/'SHA256SUMS.txt', checksum_file(archives))
     put(target/'VERIFICATION.md', public['VERIFICATION.md'])
+    # Keep local chart links in the standalone report usable outside the source ZIP.
+    charts = target / 'docs'
+    if charts.is_symlink():
+        raise ValueError(f'Refusing a linked directory at {charts}')
+    charts.mkdir(exist_ok=True)
+    for name, data in public.items():
+        if name.startswith('docs/rc1-') and name.endswith('.png'):
+            put(target/name, data)
+    put(target/'国际服测试说明.txt', public['国际服测试说明.txt'])
     print(checksum_file(archives).decode(), end='')
 
 

@@ -20,6 +20,9 @@
 #include <cwchar>
 #include <string>
 #include <vector>
+#include <utility>
+#include <shellapi.h>
+#include "resource.h"
 #include "client_layout.h"
 #include "package_record.h"
 
@@ -32,6 +35,11 @@ public:
     explicit Handle(HANDLE h = nullptr) noexcept : h_(h) {}
     Handle(const Handle&) = delete;
     Handle& operator=(const Handle&) = delete;
+    Handle(Handle&& other) noexcept : h_(std::exchange(other.h_, nullptr)) {}
+    Handle& operator=(Handle&& other) noexcept {
+        if (this != &other) reset(std::exchange(other.h_, nullptr));
+        return *this;
+    }
     ~Handle() { reset(); }
     explicit operator bool() const noexcept { return h_ && h_ != INVALID_HANDLE_VALUE; }
     HANDLE get() const noexcept { return h_; }
@@ -42,7 +50,6 @@ public:
 };
 
 constexpr wchar_t title[] = L"原神 120 帧 · ARM64";
-constexpr wchar_t installKey[] = L"Software\\miHoYo\\HYP\\1_1\\hk4e_cn";
 constexpr wchar_t folder[] = L"Genshin120-ARM64";
 constexpr size_t maxPath = 32768;
 
@@ -110,26 +117,57 @@ public:
     }
 };
 
-inline Path registeredPath() {
-    for (DWORD view : {RRF_SUBKEY_WOW6464KEY, RRF_SUBKEY_WOW6432KEY}) {
-        std::vector<wchar_t> path(maxPath, 0);
-        DWORD bytes = static_cast<DWORD>(path.size() * sizeof(wchar_t));
-        if (RegGetValueW(HKEY_CURRENT_USER, installKey, L"GameInstallPath", RRF_RT_REG_SZ | view,
-                         nullptr, path.data(), &bytes) != ERROR_SUCCESS || !path[0]) continue;
-        path.back() = 0;
-        Path dir(path.data());
-        for (auto& ch : dir) if (ch == L'/') ch = L'\\';
-        return join(dir, cn::name);
-    }
-    return {};
+inline Path registeredPath(const Profile& profile, const wchar_t* key, DWORD view) {
+    std::vector<wchar_t> path(maxPath, 0);
+    DWORD bytes = static_cast<DWORD>(path.size() * sizeof(wchar_t));
+    if (RegGetValueW(HKEY_CURRENT_USER, key, L"GameInstallPath", RRF_RT_REG_SZ | view,
+                     nullptr, path.data(), &bytes) != ERROR_SUCCESS || !path[0]) return {};
+    path.back() = 0;
+    Path dir(path.data());
+    for (auto& ch : dir) if (ch == L'/') ch = L'\\';
+    return join(dir, profile.exe);
 }
 
-inline Path filePicker() {
+inline INT_PTR CALLBACK regionDialog(HWND window, UINT msg, WPARAM arg, LPARAM) {
+    if (msg == WM_INITDIALOG) return TRUE;
+    if (msg == WM_CLOSE) return EndDialog(window, IDCANCEL);
+    if (msg != WM_COMMAND || HIWORD(arg) != BN_CLICKED) return FALSE;
+    switch (LOWORD(arg)) {
+        case IDC_CN: case IDC_GLOBAL: case IDCANCEL:
+            return EndDialog(window, LOWORD(arg));
+    }
+    return FALSE;
+}
+
+inline INT_PTR chooseRegion() {
+    return DialogBoxParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDD_REGION),
+                           nullptr, regionDialog, 0);
+}
+
+inline const Profile* identify(const Path& path) {
+    const auto last = path.find_last_of(L'\\');
+    if (last != Path::npos) {
+        for (const auto& p : profiles)
+            if (eq(path.c_str()+last+1, p.exe)) return &p;
+    }
+    return nullptr;
+}
+
+inline Path filePicker(Region region) {
     std::vector<wchar_t> path(maxPath, 0);
     OPENFILENAMEW ofn{};
     ofn.lStructSize = sizeof(ofn);
-    ofn.lpstrFilter = L"原神国服客户端 (YuanShen.exe)\0YuanShen.exe\0";
-    ofn.lpstrTitle = L"请选择原神国服游戏目录中的 YuanShen.exe";
+    if (region == Region::cn) {
+        ofn.lpstrFilter = L"原神国服 (YuanShen.exe)\0YuanShen.exe\0";
+        ofn.lpstrTitle = L"请选择国服游戏目录中的 YuanShen.exe";
+    } else if (region == Region::global) {
+        ofn.lpstrFilter = L"Genshin Impact (GenshinImpact.exe)\0GenshinImpact.exe\0";
+        ofn.lpstrTitle = L"请选择国际服游戏目录中的 GenshinImpact.exe";
+    } else {
+        ofn.lpstrFilter = L"原神 PC 客户端\0YuanShen.exe;GenshinImpact.exe\0"
+                          L"原神国服\0YuanShen.exe\0Genshin Impact\0GenshinImpact.exe\0";
+        ofn.lpstrTitle = L"请选择国服 YuanShen.exe 或国际服 GenshinImpact.exe";
+    }
     ofn.lpstrFile = path.data();
     ofn.nMaxFile = static_cast<DWORD>(path.size());
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER |
@@ -137,12 +175,11 @@ inline Path filePicker() {
     return GetOpenFileNameW(&ofn) ? Path(path.data()) : Path();
 }
 
-inline bool localClientPath(const Path& path) {
+inline bool localClientPath(const Path& path, const Profile& profile) {
     if (path.size() < 4 || path.size() >= maxPath || path[1] != L':' || path[2] != L'\\' ||
         path.find_first_of(L"\"*?", 0) != Path::npos || path.find(L':', 2) != Path::npos)
         return false;
-    const auto last = path.find_last_of(L'\\');
-    if (last == Path::npos || !eq(path.c_str()+last+1, cn::name)) return false;
+    if (identify(path) != &profile) return false;
     const UINT drive = GetDriveTypeW(path.substr(0, 3).c_str());
     return drive == DRIVE_FIXED || drive == DRIVE_REMOVABLE || drive == DRIVE_RAMDISK;
 }
@@ -188,19 +225,24 @@ struct PackageDigest {
     }
 };
 
-enum class Verify { good, missing, alias, dataMissing, badImage, error, noManifest,
-                    inconsistent, noMatch, unsafe, ambiguous };
+enum class Verify {
+    good=0, missing=11, alias=12, dataMissing=14, badImage=15, error=16,
+    noManifest=35, inconsistent=36, noMatch=37, unsafe=38, ambiguous=39, wrongMetadata=40
+};
 
 struct Client {
     Path path;
     Handle file;
     BY_HANDLE_FILE_INFORMATION info{};
-    cn::Layout layout{};
-    Verify verify(const Path& input) {
+    player::Layout layout{};
+    const Profile* profile = nullptr;
+
+    Verify verify(const Path& input, const Profile& expected) {
         file.reset();
         path.clear();
         layout={};
-        if (!localClientPath(input)) return Verify::missing;
+        profile=nullptr;
+        if (!localClientPath(input,expected)) return Verify::missing;
         file.reset(CreateFileW(input.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                                FILE_FLAG_SEQUENTIAL_SCAN, nullptr));
         if (!file) return Verify::missing;
@@ -208,29 +250,31 @@ struct Client {
         if (!info.nFileSizeHigh && info.nFileSizeLow<4096) return Verify::alias;
         if (info.nFileSizeHigh) return Verify::badImage;
         const Path dir=directory(input);
-        const auto data = join(dir,L"YuanShen_Data\\globalgamemanagers");
+        const auto resources = join(dir,expected.data);
+        const auto data = join(resources,L"globalgamemanagers");
         const DWORD flags = GetFileAttributesW(data.c_str());
         std::string metadata;
         if (flags==INVALID_FILE_ATTRIBUTES || (flags & FILE_ATTRIBUTE_DIRECTORY) ||
-            !readMetadata(join(dir,L"YuanShen_Data\\app.info"),4096,metadata) ||
-            !cn::cnInfo(metadata)) return Verify::dataMissing;
-        cn::Package package;
+            !readMetadata(join(resources,L"app.info"),4096,metadata)) return Verify::dataMissing;
+        if (!player::matchesInfo(metadata,expected)) return Verify::wrongMetadata;
+        player::Package package;
         if (!readMetadata(join(dir,L"pkg_version"),64u*1024u*1024u,metadata) ||
-            !cn::manifest::parse(metadata,package)) return Verify::noManifest;
+            !player::manifest::parse(metadata,package,expected)) return Verify::noManifest;
         if (info.nFileSizeLow!=package.size) return Verify::inconsistent;
         ReadOnlyImage image(file.get(),package.size);
         if (!image.base) return Verify::error;
         std::array<BYTE,16> digest{};
         if (!PackageDigest().compute(image.base,package.size,digest)) return Verify::error;
         if (digest!=package.md5) return Verify::inconsistent;
-        layout=cn::inspect(image.base,package.size);
+        layout=player::inspect(image.base,package.size);
         switch (layout.result) {
-            case cn::Result::badImage: return Verify::badImage;
-            case cn::Result::missing: return Verify::noMatch;
-            case cn::Result::unsafe: return Verify::unsafe;
-            case cn::Result::ambiguous: return Verify::ambiguous;
-            case cn::Result::ready: break;
+            case player::Result::badImage: return Verify::badImage;
+            case player::Result::missing: return Verify::noMatch;
+            case player::Result::unsafe: return Verify::unsafe;
+            case player::Result::ambiguous: return Verify::ambiguous;
+            case player::Result::ready: break;
         }
+        profile=&expected;
         path=input;
         return Verify::good;
     }
@@ -253,7 +297,8 @@ inline Running running() {
     pe.dwSize = sizeof(pe);
     if (!snap || !Process32FirstW(snap.get(), &pe)) return Running::unknown;
     do {
-        if (eq(pe.szExeFile, cn::name) || eq(pe.szExeFile, L"Unlocker_292_p3.exe") ||
+        for (const auto& p : profiles) if (eq(pe.szExeFile, p.exe)) return Running::yes;
+        if (eq(pe.szExeFile, L"Unlocker_292_p3.exe") ||
             eq(pe.szExeFile, L"UnlockFPS-ARM64.exe") || eq(pe.szExeFile, L"原神解锁帧率ARM64.exe"))
             return Running::yes;
     } while (Process32NextW(snap.get(), &pe));

@@ -1,63 +1,62 @@
-# Genshin120-ARM64 v1.1.0 · 实测报告 / Verification
+# Genshin120-ARM64 v1.2.0-rc.1 实测报告
 
-[在线查看图表 / View charts on GitHub](https://github.com/aiwentongxue/Genshin120-ARM64/blob/v1.1.0/VERIFICATION.md)
+## 验收结论
 
-## 结论
+| 验证项 | 国服 Windows x64 | 国际服 Windows x64 |
+| --- | --- | --- |
+| 本机安装识别 | 7.3.0 实际安装通过，自动启动进入大世界 | 本机未安装，单独检查返回 11，未误启国服 |
+| 运行时上限 | 已回读 120 FPS，进入大世界时恢复成功 | 模拟客户端通过，真实游戏待测 |
+| 实际显示超过 60 FPS | 本轮 60 Hz 主屏未观测到 | 待测 |
+| 实际显示达到约 120 FPS | 本轮未观测到 | 待测 |
 
-原神 PC 国服 7.3.0 的运行时帧率上限从 60 调整为 120。约 35 分钟游戏过程中，70 次定期回读均为 120。进入场景时游戏有时会重设上限，解锁器会重新核对并恢复到 120。
+国际服改版作者反馈旧的国际服单服版本能启动。双服候选版的真实国际服结果须单独验证，见[国际服测试说明](国际服测试说明.txt)。
 
-在 20 分钟的 Metal 采样期间，客户端记录了 8 次场景加载完成。首次进入大世界 10 秒后开始统计，随后两分钟内有效窗口的加权平均显示帧率为 **95.44 FPS**。第 6 次加载后的一分钟平均为 **117.26 FPS**。实际帧率随场景变化。
+## 国服实测
 
-## 环境 / Test setup
+- 2026 年 12 月 17 日，Apple M2 Max，macOS 27.4，CrossOver Preview 20261211 / 27.0.0.41428。
+- ARM64 Wine、CrossArch、D3DMetal 和 MSync。主屏模式为 5120 × 2880、60 Hz，实际游戏 Metal 图层为 5120 × 2880。
+- 在原有容器中无参数运行，程序识别并启动国服。最初约 20 分钟的 40 次定期回读均为 120，累计设置 3 次。首次进入大世界期间，游戏将上限重置为 60，解锁器再次将其恢复到 120 并读回确认。传送完成后前 3 次回读也均为 120，累计写入次数保持为 3。
+- 保持原有显示配置和垂直同步。比对 17 项设置和文件摘要。图形配置、游戏主程序、安装清单、容器配置及原有工具等 16 项保持一致。Screenmanager 记录由原先的 3456 × 2234 全屏变为主屏的 5120 × 2880 全屏，之后随手动切换窗口变为 3200 × 1800。解锁器未设置分辨率，不写入注册表。
 
-| 项目 / Item | 配置 / Configuration |
-| --- | --- |
-| Mac | Apple M2 Max · macOS 27.3 |
-| CrossOver Preview | 20261211 · 27.0.0.41428 |
-| Runtime | ARM64 Wine · CrossArch · D3DMetal · MSync |
-| Client | 原神 PC 国服 / Mainland China PC 7.3.0 · x64 |
-| Metal display layer | 3456 × 2234 |
-| Launcher | PE32+ · Windows ARM64 GUI · LLVM-MinGW 20261202 · 未签名 / Unsigned |
-
-## 实际显示帧率 / Displayed frame rates
-
-| 场景 / Load | 加载后区间 / Seconds after load | 有效窗口 / Windows | 加权平均 / Mean FPS | 窗口中位数 / Median FPS | 约 120 FPS 的窗口 / Near 120 |
+| 观测区间 | 有效窗口 | 显示间隔数 | 加权平均 | 窗口中位数 | 窗口均值范围 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 大世界 / Open world | 10–130 | 91 | 95.44 | 97.00 | 10 |
-| 第 2 次 / 2nd | 10–70 | 57 | 82.62 | 69.29 | 6 |
-| 第 4 次 / 4th | 10–40 | 30 | 101.87 | 103.78 | 6 |
-| 第 6 次 / 6th | 10–70 | 60 | 117.26 | 120.00 | 45 |
-| 第 7 次 / 7th | 10–40 | 24 | 109.33 | 118.23 | 10 |
-| 第 8 次 / 8th | 10–40 | 27 | 103.97 | 104.31 | 0 |
+| 大世界加载后第 10 至 130 秒 | 120 | 7,142 | 59.52 FPS | 60.00 FPS | 41.00 至 60.00 FPS |
+| 传送加载后第 10 至 70 秒 | 60 | 3,584 | 59.73 FPS | 60.00 FPS | 54.00 至 60.00 FPS |
+| 切换到窗口模式后第 10 至 130 秒 | 120 | 7,141 | 59.51 FPS | 60.00 FPS | 52.00 至 60.00 FPS |
 
-![首次进入大世界 / Open world](docs/overworld.png)
+![国服大世界实际显示帧率](docs/rc1-cn-world.png)
 
-![第二次场景加载后 / After the second load](docs/scene-change.png)
+![国服传送后的实际显示帧率](docs/rc1-cn-teleport.png)
 
-## 方法与限制
+![窗口模式实际显示帧率](docs/rc1-cn-window.png)
 
-- 通过进程打开的国服客户端文件确认渲染进程。使用 `metalperftrace` 记录该进程具名的单一 Metal 图层。排除启动、登录和每次加载后的前 10 秒。第 3、5 次加载后可用时间不足 30 秒，未列入表中。
-- 表中每次加载只列一个区间。用显示间隔总数除以累计间隔时长计算加权平均。首次两分钟区间内有效间隔累计约 98.07 秒，缺测时段留空。窗口均值在 119.5 至 120.5 FPS 之间计为约 120。
-- 第二个区间与另一个临时容器的测试部分重叠。没有另跑同版本的原版对照，数值用于说明本次显示效果，不能据此计算性能提升比例或逐帧低帧率。
-- 图形设置、游戏主程序和容器配置经核对保持一致。测试期间 CrossOver 曾报告 MSync 资源池警告，仍能读取上限和显示帧率，未调整 MSync。运行结束后未发现残留进程，实际退出顺序未单独确认。
-- 32 项兼容性检查和 37 项隔离检查通过。覆盖安装校验、中文路径、重复启动、场景重设、异常值和退出清理。新旧识别方式均使用合成样本验证。实机游戏版本仅为国服 7.3.0。
+使用 metalperftrace 观测实际游戏进程的 WineMetalLayer，排除启动、登录以及加载或窗口切换后的前 10 秒。每个点表示一个有效统计窗口。用显示间隔总数除以累计间隔时长计算加权平均，不填补缺失窗口。图中虚线为 120 FPS 上限。
+
+显示间隔无法单独证明引擎在屏幕之外完成的渲染帧数。当前显示条件下未验证 120 FPS 的实际输出。本次没有原版对照，不能据此推算性能提升。此前不同显示条件下的[国服 v1.1.0 测量](https://github.com/aiwentongxue/Genshin120-ARM64/blob/v1.1.0/VERIFICATION.md)单独保留。
+
+CrossOver 在测试期间反复输出 MSync 资源池耗尽警告。采样和上限回读仍在继续，未调整 MSync，也未将帧率表现归因于该警告。
+
+## 自动化验证
+
+| 测试 | 结果 | 验证范围 |
+| --- | ---: | --- |
+| 本机兼容性 | 59 项通过 | 兼容布局、文件边界、双服标识、清单、参数互斥与固定上限，启用 ASan 和 UBSan |
+| 离线文件 | 22 项通过 | 两套合成安装、中文路径、错误资源、重复记录、文件大小与摘要不一致 |
+| CrossOver 隔离 | 81 项通过 | 临时 ARM64 容器、Windows x64 模拟客户端、双服发现、选服按钮、取消、快捷方式、异常退出与清理 |
+| 采样及配置工具 | 11 项通过 | 渲染进程与客户端匹配、区分两服配置、缺失值处理、统计区间和旧数据兼容 |
+
+隔离测试通过正式候选 EXE 验证自动启动、两种快捷方式和静默检查。交互测试用独立测试程序加载同一窗口资源，在自己的窗口中驱动按钮，模拟手选文件和提示框响应。测试不会自动操作真实游戏。模拟客户端在多次场景重设后均能恢复 120，相邻测试数据和进程优先级保持不变。
+
+## 构建与校验
+
+LLVM-MinGW 20261202 UCRT · Clang 23.1.7 · Windows ARM64 PE32+ GUI · 未签名。启用 ASLR 和 NX，仅依赖 Windows 系统组件。已将源码包独立解压重建，EXE 与实测文件逐字节一致。EXE 的 SHA-256 如下。
+
+~~~text
+32309f6c701cb6c4248c80c3a8b83273ff5bcc42b2db22a0010195962fa95e8d  原神120帧解锁器-ARM64.exe
+~~~
 
 ## English summary
 
-All 70 periodic checks over approximately 35 minutes returned a cap of 120 FPS. The launcher restored the cap when the game reset it. Measured display rates exceeded 60 FPS and reached about 120 FPS in some windows.
+The mainland China 7.3.0 game launched from the registered installation. The first 40 periodic checks over about 20 minutes returned a cap of 120 FPS. The launcher restored the cap during entry into the open world. The active 5120 × 2880 display ran at 60 Hz. The two-minute open-world interval averaged 59.52 displayed FPS over 120 valid windows. The first three checks after teleportation still read 120 with no additional writes. The one-minute window after teleportation averaged 59.73 displayed FPS. A separate two-minute 3200 × 1800 windowed test averaged 59.51 displayed FPS. The measured output on the 60 Hz display did not exceed 60 FPS. These display intervals do not establish the internal rendering rate. The recorded full-screen dimensions changed from 3456 × 2234 to 5120 × 2880, matching the active display, followed by a manual switch to 3200 × 1800 windowed mode. CrossOver logged MSync pool warnings. The other 16 setting and file digests were unchanged.
 
-During 20 minutes of Metal capture, the client completed eight scene loads. The table shows one eligible interval per load. We excluded the first 10 seconds after each load. Loads 3 and 5 left less than 30 seconds for observation. We used the game's named Metal layer and calculated the weighted mean by dividing the interval count by the sum of measured interval durations. Missing samples were left blank. The first two-minute observation contained 98.07 seconds of measured intervals. Near 120 means a window average from 119.5 up to but excluding 120.5 FPS.
-
-The second interval partly overlapped an isolated test. No same-version baseline was recorded, so these results describe observed FPS without estimating a performance gain. Graphics settings, the game executable and bottle configuration were unchanged. CrossOver reported MSync pool warnings during the session. No processes remained afterward. Shutdown order was verified separately in isolated tests.
-
-All 32 compatibility checks and 37 isolated checks passed. Both recognized layouts were tested with synthetic inputs. In-game testing covered mainland China 7.3.0 only. A future change to the client layout or manifest may require an update.
-
-## 文件核对 / File identity
-
-The rebuilt EXE matched the tested executable byte for byte. SHA-256 for `原神120帧解锁器-ARM64.exe`
-
-```text
-164107f2cfca03854337479b6061f0beb83f460caaf10ce8c1bfae9d1aa75778
-```
-
-[项目主页 / Project](https://github.com/aiwentongxue/Genshin120-ARM64) · [v1.1.0 Release](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.1.0)
+The Global edition passed synthetic tests, including both HoYoPlay registry keys, the selection dialog and the two shortcuts. Gameplay, the cap, displayed FPS and stability on an actual Global game remain unverified. See the [Global testing guide](国际服测试说明.txt). The unsigned Windows ARM64 executable was reproduced byte for byte from the source archive. Game updates can change compatibility.

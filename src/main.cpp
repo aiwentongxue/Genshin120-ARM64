@@ -1,6 +1,6 @@
 // Adapted from xiaonian233/genshin-fps-unlock, revision dbdd2a1. See LICENSE.
 // Release target: a native Windows ARM64 GUI program. No injected code or DLLs.
-#include "platform.h"
+#include "discovery.h"
 #include "limit.h"
 
 #if !defined(_M_ARM64) && !defined(__aarch64__)
@@ -11,9 +11,9 @@ namespace gi {
 static_assert(sizeof(void*) == 8 && sizeof(int) == 4);
 
 class Launcher {
-    const bool checking;
+    const Options options;
     Log log;
-    Handle singleton;
+    Handle cnLock, globalLock;
     Client client;
     Handle child;
     DWORD pid = 0;
@@ -21,46 +21,65 @@ class Launcher {
 
     int fail(int code, const wchar_t* message, DWORD error = 0) {
         log.line("STOP code=%d win32=%lu", code, error);
-        if (!checking) {
+        if (options.mode != Mode::verify) {
             Path text(message);
+            text += L"\n返回代码 " + std::to_wstring(code);
             if (error) text += L"\n系统错误码 " + std::to_wstring(error);
             if (!log.path().empty()) text += L"\n\n日志\n" + log.path();
             MessageBoxW(nullptr, text.c_str(), title, MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
         }
         return code;
     }
-    int findClient() {
-        const Path fromRegistry = registeredPath();
-        auto state = client.verify(fromRegistry);
-        log.line("HYP hk4e_cn source=registry result=%d", static_cast<int>(state));
-        if (!checking && (state == Verify::missing || state == Verify::alias ||
-                          state == Verify::dataMissing)) {
-            const auto manual = filePicker();
-            if (manual.empty()) {
-                const auto error = CommDlgExtendedError();
-                if (error) return fail(13, L"无法打开文件选择窗口。请检查米哈游启动器中的游戏路径。", error);
-                log.line("Selection cancelled. No game started.");
-                return 10;
-            }
-            state = client.verify(manual);
-            log.line("source=picker result=%d", static_cast<int>(state));
+    int cancel() {
+        log.line("Selection cancelled. No game started.");
+        return 10;
+    }
+    int selectFile(Region region) {
+        const Path manual = filePicker(region);
+        if (manual.empty()) {
+            const auto error = CommDlgExtendedError();
+            return error ? fail(13, L"无法打开文件选择窗口。", error) : cancel();
         }
-        switch (state) {
-            case Verify::missing: return fail(11, L"未找到国服客户端。请选中游戏目录里的 YuanShen.exe。");
-            case Verify::alias: return fail(12, L"选到了替身或无效文件。请选择游戏目录里的 YuanShen.exe。");
-            case Verify::dataMissing: return fail(14, L"未找到配套的 YuanShen_Data 游戏资源。请检查安装目录。");
-            case Verify::badImage: return fail(15, L"客户端文件结构不符。请选择国服 PC 版的 YuanShen.exe。");
-            case Verify::noManifest: return fail(35, L"安装清单 pkg_version 缺失或无法识别。请在米哈游启动器中检查游戏完整性。");
-            case Verify::inconsistent: return fail(36, L"客户端与安装清单不一致。请等待更新完成，或在米哈游启动器中检查游戏完整性。");
-            case Verify::noMatch: return fail(37, L"当前客户端的帧率位置无法识别。请暂时通过米哈游启动器进入游戏。");
-            case Verify::unsafe: return fail(38, L"帧率数据未通过检查。为避免误改，已停止启动。");
-            case Verify::ambiguous: return fail(39, L"找到了不同的帧率位置，无法确认唯一目标。已停止启动。");
-            case Verify::error: return fail(16, L"无法检查客户端文件。请确认该文件可读取。");
-            case Verify::good: break;
-        }
-        log.line("Verified CN PC x64; drive=%c; pkg_version=match; integer_refs=%u float_refs=%u unique=1",
-                 static_cast<char>(client.path[0]), client.layout.integerRefs, client.layout.floatRefs);
+        const auto* profile = identify(manual);
+        if (!profile || (region != Region::any && region != profile->region))
+            return fail(41, L"所选文件不符合启动选项，请检查客户端文件名和所属服务器。");
+        const auto state = client.verify(manual, *profile);
+        log.line("%s source=picker result=%d", profile->tag, static_cast<int>(state));
+        if (state != Verify::good) return fail(static_cast<int>(state), reason(state));
         return 0;
+    }
+    int findClient() {
+        if (options.manual()) return selectFile(options.region);
+        Discovery found;
+        found.scan(options, log);
+        if (options.mode == Mode::verify) {
+            if (found.valid.empty()) return fail(static_cast<int>(found.failure), reason(found.failure));
+            return 0;
+        }
+        if (found.valid.empty()) {
+            if (found.failure != Verify::missing && found.failure != Verify::alias) {
+                Path warning = reason(found.failure);
+                warning += L"\n\n点击“确定”手动选择其他安装目录，或点击“取消”退出。";
+                if (MessageBoxW(nullptr, warning.c_str(), title,
+                                MB_OKCANCEL | MB_ICONWARNING | MB_SETFOREGROUND) != IDOK) return cancel();
+            }
+            return selectFile(options.region);
+        }
+        Region region = found.valid.front().profile->region;
+        if (found.count(Region::cn) && found.count(Region::global)) {
+            const auto choice = chooseRegion();
+            if (choice == -1) return fail(13, L"无法打开选服窗口，请使用 --cn 或 --global。", GetLastError());
+            if (choice != IDC_CN && choice != IDC_GLOBAL) return cancel();
+            region = choice == IDC_CN ? Region::cn : Region::global;
+        }
+        // If more than one installation of this edition is valid, don't guess.
+        if (found.count(region) != 1) return selectFile(region);
+        for (auto& item : found.valid) {
+            if (item.profile->region != region) continue;
+            client = std::move(item);
+            return 0;
+        }
+        return fail(11, reason(Verify::missing));
     }
     int launch() {
         const Running status = running();
@@ -94,7 +113,7 @@ class Launcher {
         module.dwSize = sizeof(module);
         if (!snapshot || !Module32FirstW(snapshot.get(), &module)) return false;
         do {
-            if (module.th32ProcessID != pid || !eq(module.szModule, cn::name)) continue;
+            if (module.th32ProcessID != pid || !eq(module.szModule, client.profile->exe)) continue;
             if (!module.modBaseAddr || module.modBaseSize != client.layout.imageSize ||
                 !client.sameFile(module.szExePath)) {
                 SetLastError(ERROR_BAD_EXE_FORMAT);
@@ -106,7 +125,7 @@ class Launcher {
         return false;
     }
     bool permittedData() const {
-        if (client.layout.result != cn::Result::ready || !image || image > UINTPTR_MAX - client.layout.imageSize) return false;
+        if (client.layout.result != player::Result::ready || !image || image > UINTPTR_MAX - client.layout.imageSize) return false;
         const auto address = image + client.layout.frameLimit;
         MEMORY_BASIC_INFORMATION info{};
         if (!VirtualQueryEx(child.get(), reinterpret_cast<const void*>(address), &info, sizeof(info)))
@@ -199,38 +218,67 @@ class Launcher {
         }
     }
 
+    int acquire(Handle& lock, const wchar_t* name) {
+        SetLastError(0);
+        lock.reset(CreateMutexW(nullptr, FALSE, name));
+        const auto error = GetLastError();
+        if (!lock) return fail(17, L"无法确认解锁器运行状态。", error);
+        if (error == ERROR_ALREADY_EXISTS) return fail(18, L"解锁器已经在运行，无需重复启动。");
+        return 0;
+    }
+
 public:
-    explicit Launcher(bool check) : checking(check) {}
+    explicit Launcher(Options opt) : options(opt) {}
     int run() {
-        if (!checking) {
-            SetLastError(0);
-            singleton.reset(CreateMutexW(nullptr, FALSE, L"Local\\Genshin120ARM64_CN_v1"));
-            const auto error = GetLastError();
-            if (!singleton) return fail(17, L"无法确认解锁器运行状态。", error);
-            if (error == ERROR_ALREADY_EXISTS) return fail(18, L"原神 120 帧解锁器已经在运行，无需重复启动。");
+        if (!options.checking()) {
+            // Also interoperate with both single-edition launchers in the same bottle.
+            if (int code = acquire(cnLock, L"Local\\Genshin120ARM64_CN_v1")) return code;
+            if (int code = acquire(globalLock, L"Local\\Genshin120ARM64_Global_v1")) return code;
         }
-        log.open(checking);
-        log.line("Genshin120 ARM64 1.1.0 check=%d", checking);
+        log.open(options.checking());
+        log.line("Genshin120 ARM64 1.2.0-rc.1 check=%d", options.checking());
         const int verify = findClient();
-        if (verify || checking) return verify;
+        if (verify || options.mode == Mode::verify) return verify;
+        log.line("Selected %s", client.profile->tag);
+        if (options.mode == Mode::inspect) {
+            Path text = client.profile->label;
+            text += L"\n本地文件检查通过。未启动游戏，未修改帧率。\n\n";
+            text += client.path;
+            text += L"\n\n实际帧率和运行兼容性仍需进入游戏验证。";
+            MessageBoxW(nullptr, text.c_str(), title, MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+            return 0;
+        }
         const int started = launch();
         return started ? started : watch();
     }
 };
 } // namespace gi
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR args, int) {
-    // CrossOver's own wine wrapper consumes "--check". Use an unambiguous switch.
-    const bool check = args && gi::eq(args, L"--verify-client");
-    if (args && *args && !check) {
-        MessageBoxW(nullptr, L"请直接运行程序，无需填写启动参数。帧率上限固定为 120。", gi::title,
-                    MB_OK | MB_ICONINFORMATION);
-        return 2;
-    }
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+    gi::Options options;
+    bool silent = false;
     try {
-        return gi::Launcher(check).run();
+        int count = 0;
+        auto argv = CommandLineToArgvW(GetCommandLineW(), &count);
+        if (!argv || count < 1) return 2;
+        bool valid = true;
+        for (int i = 1; i < count; ++i) {
+            CharLowerBuffW(argv[i], static_cast<DWORD>(std::wcslen(argv[i])));
+            if (gi::eq(argv[i], L"--verify-client")) silent = true;
+            if (!options.add(argv[i])) valid = false;
+        }
+        LocalFree(argv);
+        if (!valid) {
+            if (!silent) MessageBoxW(nullptr,
+                L"参数留空即可自动识别。帧率上限固定为 120。\n\n"
+                L"--cn  国服       --global  国际服\n"
+                L"--pick  手选并启动\n--inspect  手选并仅检查\n--verify-client  静默检查安装记录\n\n"
+                L"可指定一个服务器和一种运行方式。", gi::title, MB_OK | MB_ICONINFORMATION);
+            return 2;
+        }
+        return gi::Launcher(options).run();
     } catch (...) {
-        if (!check) MessageBoxW(nullptr, L"解锁器遇到异常，已停止控制。", gi::title, MB_OK | MB_ICONERROR);
+        if (!silent) MessageBoxW(nullptr, L"解锁器遇到异常，已停止控制。", gi::title, MB_OK | MB_ICONERROR);
         return 99;
     }
 }

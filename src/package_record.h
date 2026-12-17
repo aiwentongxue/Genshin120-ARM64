@@ -2,8 +2,9 @@
 #include <array>
 #include <cstdint>
 #include <string_view>
+#include "profiles.h"
 
-namespace gi::cn {
+namespace gi::player {
 // pkg_version is maintained by the local installer. Its MD5/size pair checks
 // consistency with this installation, not the authenticity of a publisher.
 struct Package {
@@ -50,8 +51,7 @@ inline bool decimal(View s, uint32_t& result) {
     result = value;
     return true;
 }
-inline bool sameName(View v) {
-    constexpr View name = "yuanshen.exe";
+inline bool sameName(View v, View name) {
     if (v.size()!=name.size()) return false;
     for (size_t i=0; i<v.size(); ++i) {
         const char c=v[i];
@@ -59,9 +59,9 @@ inline bool sameName(View v) {
     }
     return true;
 }
-// Only parse the flat, line-delimited record for the root CN executable.
+// Only parse the flat, line-delimited record for the selected root executable.
 // No manifest paths are opened, and no other fields can specify a target.
-inline bool record(View line, Package& pkg, bool& found) {
+inline bool record(View line, Package& pkg, bool& found, View expected) {
     if (!take(line,'{')) return false;
     View name, hash, size;
     bool hasName=false, hasHash=false, hasSize=false;
@@ -92,7 +92,7 @@ inline bool record(View line, Package& pkg, bool& found) {
     if (!take(line,'}')) return false;
     space(line);
     if (!line.empty() || !hasName) return false;
-    if (!sameName(name)) return true;
+    if (!sameName(name,expected)) return true;
     if (found || !hasHash || !hasSize || hash.size()!=32 || !decimal(size,pkg.size)) return false;
     for (size_t i=0;i<pkg.md5.size();++i) {
         const int hi=nibble(hash[i*2]), lo=nibble(hash[i*2+1]);
@@ -103,7 +103,9 @@ inline bool record(View line, Package& pkg, bool& found) {
     return true;
 }
 
-inline bool parse(View text, Package& pkg) {
+inline bool parse(View text, Package& pkg, const Profile& profile) {
+    const auto name = profile.manifestName;
+    const char initial[] = {name.front(), static_cast<char>(name.front()-'a'+'A')};
     Package candidate;
     bool found=false;
     if (text.substr(0,3)=="\xef\xbb\xbf") text.remove_prefix(3);
@@ -113,9 +115,9 @@ inline bool parse(View text, Package& pkg) {
         text.remove_prefix(n==View::npos ? text.size() : n+1);
         // Avoid imposing our schema on unrelated asset entries.
         size_t i=0;
-        while ((i=line.find_first_of("Yy",i))!=View::npos) {
-            if (sameName(line.substr(i,12))) {
-                if (!record(line,candidate,found)) return false;
+        while ((i=line.find_first_of(View(initial,2),i))!=View::npos) {
+            if (sameName(line.substr(i,name.size()),name)) {
+                if (!record(line,candidate,found,name)) return false;
                 break;
             }
             ++i;
@@ -127,9 +129,12 @@ inline bool parse(View text, Package& pkg) {
 }
 } // namespace manifest
 
-inline bool cnInfo(std::string_view info) {
+inline bool matchesInfo(std::string_view info, const Profile& profile) {
     if (info.substr(0,3)=="\xef\xbb\xbf") info.remove_prefix(3);
     while (!info.empty() && (info.back()=='\n' || info.back()=='\r')) info.remove_suffix(1);
-    return info=="miHoYo\n原神" || info=="miHoYo\r\n原神";
+    if (info.substr(0,7)=="miHoYo\n") info.remove_prefix(7);
+    else if (info.substr(0,8)=="miHoYo\r\n") info.remove_prefix(8);
+    else return false;
+    return info==profile.product;
 }
-} // namespace gi::cn
+} // namespace gi::player

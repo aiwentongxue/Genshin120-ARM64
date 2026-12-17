@@ -1,0 +1,3 @@
+#define IDD_REGION 101
+#define IDC_CN 1001
+#define IDC_GLOBAL 1002

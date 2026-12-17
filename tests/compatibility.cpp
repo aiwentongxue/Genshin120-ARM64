@@ -7,7 +7,8 @@
 #include <string>
 #include <vector>
 
-using namespace gi::cn;
+using namespace gi::player;
+using namespace gi;
 using Buffer = std::vector<unsigned char>;
 static int passed=0;
 static void expect(bool truth, const char* why) {
@@ -110,31 +111,75 @@ static void executable() {
     expect(true,"256 varied field and code positions without fixed offsets");
 }
 
-static void manifests() {
+static void manifests(const Profile& profile, const Profile& other) {
+    std::printf("Testing %s\n",profile.tag);
     const std::string hash="0123456789abcdefABCDEF0123456789";
-    const std::string row=R"({"fileSize":12345,"remoteName":"YuanShen.exe","md5":")"+hash+R"(","hash":"ignored"})";
+    const auto rowFor=[&](std::string name) {
+        return R"({"fileSize":12345,"remoteName":")"+name+R"(","md5":")"+hash+R"(","hash":"ignored"})";
+    };
+    const std::string name(profile.manifestName);
+    const std::string alt(other.manifestName);
+    const auto row=rowFor(name);
+    std::string upper=name;
+    for (auto& c: upper) if (c>='a' && c<='z') c=c-'a'+'A';
     Package pkg;
-    const auto check=[&](const std::string& x){return manifest::parse(x,pkg);};
+    const auto check=[&](const std::string& x){return manifest::parse(x,pkg,profile);};
     expect(check("\xef\xbb\xbf"+row+"\r\n") && pkg.size==12345 && pkg.md5[0]==1 && pkg.md5[8]==0xab,
            "BOM, CRLF, reordered fields, mixed-case digest");
-    expect(check(R"({ "remoteName" : "YUANSHEN.EXE" , "md5" : ")"+hash+R"(", "fileSize" : 8 })"),
+    expect(check(R"({ "remoteName" : ")"+upper+R"(" , "md5" : ")"+hash+R"(", "fileSize" : 8 })"),
            "case and whitespace");
     expect(!check("") && !check(row+'\n'+row) && !check(row+" trailing"),"missing, duplicate or malformed record");
-    expect(!check(std::string(row).replace(row.find("YuanShen"),8,"dir/YuanShen")),"nested executable excluded");
+    expect(!check(rowFor("dir/"+name)) && check(rowFor("dir/"+name)+'\n'+row),"nested executable excluded");
     expect(!check(std::string(row).replace(row.find(hash),1,"Z")) &&
            !check(std::string(row).erase(row.find(hash),1)),"invalid or truncated digest");
     expect(!check(std::string(row).replace(row.find("12345"),5,"4294967296")) &&
            !check(std::string(row).replace(row.find("12345"),5,"-1")),"out of range file size");
     expect(!check("{\"fileSize\":3,"+row.substr(1)) && !check("{\"md5\":\"\","+row.substr(1)),
            "duplicate record keys");
-    expect(cnInfo("miHoYo\n原神") && cnInfo("\xef\xbb\xbfmiHoYo\r\n原神\r\n") &&
-           !cnInfo("miHoYo\nunknown"),"CN metadata only");
+    expect(!check(rowFor(alt)), "other edition alone rejected");
+    expect(!check(rowFor(name+".bak")) && !check(rowFor(name.substr(0,name.size()-1))),
+           "partial and extended filename rejected");
+    expect(!check(row+'\n'+rowFor(upper)),"duplicate with different case rejected");
+    expect(check("{\"remoteName\":\"assets/texture.dat\"}\n"+row),"unrelated assets ignored");
+    const std::string title(profile.product);
+    expect(matchesInfo("miHoYo\n"+title,profile) &&
+           matchesInfo("\xef\xbb\xbfmiHoYo\r\n"+title+"\r\n",profile),"metadata LF, BOM and CRLF");
+    expect(!matchesInfo("miHoYo\n"+std::string(other.product),profile) &&
+           !matchesInfo("miHoYo\n"+title+"\nextra",profile) && !matchesInfo("miHoYo\nunknown",profile) &&
+           !matchesInfo("miHoYoX\n"+title,profile), "wrong edition, company or extra metadata rejected");
+    std::wstring wide(profile.exe);
+    for(auto& c: wide) if(c>=L'A' && c<=L'Z') c=c-L'A'+L'a';
+    expect(wide==std::wstring(name.begin(),name.end()),"registry file agrees with manifest name");
+}
+
+static void options() {
+    Options base;
+    expect(base.accepts(profiles[0]) && base.accepts(profiles[1]) && !base.manual() && !base.checking(),
+           "automatic selection by default");
+    Options cn;
+    expect(cn.add(L"--cn") && cn.accepts(profiles[0]) && !cn.accepts(profiles[1])
+           && !cn.add(L"--global") && !cn.add(L"--cn"),"exclusive CN shortcut");
+    Options global;
+    expect(global.add(L"--global") && !global.accepts(profiles[0]) && global.accepts(profiles[1])
+           && !global.add(L"--cn"),"exclusive Global shortcut");
+    expect(cn.add(L"--inspect") && cn.manual() && cn.checking() && !cn.add(L"--pick"),
+           "manual file inspection without launch");
+    expect(global.add(L"--pick") && global.manual() && !global.checking() &&
+           !global.add(L"--verify-client"), "explicit launch with picker");
+    Options check;
+    expect(check.add(L"--verify-client") && check.add(L"--global") && !check.manual() &&
+           check.checking() && !check.add(L"--inspect"), "silent region-filtered check");
+    expect(!base.add(L"--fps=144") && !base.add(L"--") && !base.add(L"YuanShen.exe"),
+           "unsupported arguments rejected");
+}
+int main() {
+    executable();
+    manifests(profiles[0],profiles[1]);
+    manifests(profiles[1],profiles[0]);
+    options();
     using namespace limiter;
     expect(target==120 && decide(-1)==Action::wait && decide(120)==Action::hold &&
            decide(30)==Action::set && decide(45)==Action::set && decide(60)==Action::set &&
            decide(77)==Action::reject && decide(0)==Action::reject,"only requested cap states");
-}
-int main() {
-    executable(); manifests();
     std::printf("%d compatibility checks passed.\n",passed);
 }

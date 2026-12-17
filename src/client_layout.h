@@ -1,13 +1,12 @@
 #pragma once
-// Offline recognition of the CN x64 player only. Never take a version, RVA, PID
+// Offline recognition of the two supported x64 players. Never take a version, RVA, PID
 // or pattern from the registry, package manifest, user options, or the network.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace gi::cn {
-inline constexpr wchar_t name[] = L"YuanShen.exe";
+namespace gi::player {
 enum class Result { badImage, missing, unsafe, ambiguous, ready };
 
 struct Layout {
@@ -118,4 +117,4 @@ inline Layout inspect(const unsigned char* bytes, size_t length) noexcept {
     }
     return out;
 }
-} // namespace gi::cn
+} // namespace gi::player

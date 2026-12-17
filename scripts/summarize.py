@@ -4,6 +4,7 @@ import argparse
 import csv
 from datetime import datetime, timedelta, timezone
 import json
+import math
 from pathlib import Path
 from statistics import median
 
@@ -12,15 +13,27 @@ ZONE = timezone(timedelta(hours=8))
 LAYER = 'WineMetalLayer: WineMetalView'
 
 
+def valid_window(row):
+    """Only accept one named Wine layer with complete timing and dimensions."""
+    if row.get('layer') != LAYER or row.get('layers') != 1:
+        return False
+    return all(isinstance(row.get(key), (int, float)) and math.isfinite(row[key]) and row[key] > 0
+               for key in ('ts', 'width', 'height', 'frames', 'mean_ms'))
+
+
 def convert(ndjson, dest):
-    columns = ['time', 'pid', 'layer', 'layers', 'width', 'height', 'active', 'frames', 'mean_ms', 'window_fps']
+    columns = ['time', 'region', 'pid', 'layer', 'layers', 'width', 'height', 'active', 'frames', 'mean_ms', 'window_fps']
     with ndjson.open(encoding='utf-8') as raw, dest.open('x', newline='', encoding='utf-8-sig') as f:
         out = csv.DictWriter(f, fieldnames=columns, extrasaction='ignore')
         out.writeheader()
         for line in raw:
             row = json.loads(line)
-            if row['layer'] != LAYER or row['layers'] != 1:
+            if not valid_window(row):
                 continue
+            # v1.1 captures were CN-only and did not contain a region field.
+            row.setdefault('region', 'cn')
+            if row['region'] not in ('cn', 'global'):
+                raise ValueError('Unknown region')
             row['time'] = datetime.fromtimestamp(row['ts'], ZONE).isoformat(timespec='microseconds')
             out.writerow(row)
 
@@ -37,6 +50,9 @@ def select(samples, interval):
             and begin <= datetime.fromisoformat(r['time']) < end]
     if not rows or len({r['time'] for r in rows}) != len(rows):
         raise ValueError('Empty or duplicated windows in ' + interval['label'])
+    regions = {r.get('region', 'cn') for r in rows}
+    if len(regions) != 1 or not regions <= {'cn', 'global'}:
+        raise ValueError('Unknown or mixed PC editions in ' + interval['label'])
     return rows
 
 

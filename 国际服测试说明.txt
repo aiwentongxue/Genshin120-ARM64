@@ -1,0 +1,52 @@
+Genshin120-ARM64 v1.2.0-rc.1 · 国际服实机验证
+Global PC test guide
+
+请使用本包的「原神120帧解锁器-ARM64.exe」。无需安装其他插件。
+这是非官方、未签名的候选版，运行时修改可能带来账号风险。可先只检查本地文件。
+
+一、确认安装
+1. 在 CrossOver Preview 中选择装有国际服的 ARM64 Wine + CrossArch 容器。
+2. 确认通过 HoYoPlay 能正常进入游戏，然后退出游戏及旧版解锁器。
+3. 解压到游戏目录之外。用「运行命令」选择本包的 EXE，参数填 --global --inspect。
+4. 手选实际安装目录中的 GenshinImpact.exe，应显示「本地文件检查通过」。此项不会启动游戏。
+   如需单独核对 HoYoPlay 自动定位，运行 --global --verify-client 并查看 check.log。
+   若检查失败，请记录错误码和简短提示。请勿改写客户端、清单或 app.info。
+
+二、测试启动和帧率
+1. 使用同一个 EXE，参数改成 --global。若安装记录缺失，用 --global --pick 选择游戏主程序。
+2. 需要登录或验证时请本人操作。保持原有画质、分辨率、垂直同步和容器设置。
+3. 进入大世界，加载完成 10 秒后观察 2 分钟。若已有 Metal HUD，可记录实际 FPS 范围。
+4. 传送到另一场景，加载完成 10 秒后再观察 1 分钟。记录是否崩溃、掉回 60 或持续高于 60。
+5. 正常退出游戏并确认解锁器一起结束。双服共存时还可测试空参数选服和取消。
+6. 下次用 HoYoPlay 正常启动即可恢复原有上限。
+
+三、怎么看结果
+在容器的 C 盘打开 users\crossover\AppData\Local\Genshin120-ARM64。
+也可以在 Windows 环境下使用 %LOCALAPPDATA%\Genshin120-ARM64。
+latest.log 是最近一次启动记录，check.log 是最近一次检查记录。
+Selected Global 表示识别到国际服。Active: cap=120 表示上限已回读为 120。
+Sample cap=120 是运行中的定期回读。实际显示帧率请单独测量。
+没有帧率工具时请填「未测」。游戏菜单显示 60 或上限日志显示 120 都不能代替实测。
+如需在 Mac 上使用 metalperftrace，测量工具和说明位于源码包的 docs/measurements.md。
+
+四、建议反馈内容
+Mac 芯片、macOS、CrossOver Preview 版本、图形后端、国际服版本
+检查是否通过、自动定位或手动选择、是否能进入大世界
+首次上限回读、传送后上限回读、持续运行时长
+大世界和传送后实测 FPS、测量方式、是否曾接近 120
+退出是否正常、异常提示和返回代码
+请只提供上述摘要。无需发送账号、UID、个人路径、完整日志、注册表或游戏文件。
+
+English
+Use this ZIP's 原神120帧解锁器-ARM64.exe in the Global ARM64 Wine + CrossArch bottle.
+This unofficial unsigned test build makes runtime changes and may carry account risk.
+Confirm the game runs through HoYoPlay. Quit the game and other frame rate tools.
+Use --global --inspect to select GenshinImpact.exe and check files without starting.
+Use --global --verify-client to check registration silently, then read check.log.
+Launch with --global or select the game with --global --pick. Do not change graphics or VSync.
+Sign in yourself. Wait 10 seconds after loading, then observe the open world for two minutes.
+Teleport, wait 10 seconds and observe for another minute. Quit normally and check launcher exit.
+Read %LOCALAPPDATA%\Genshin120-ARM64\latest.log for Selected Global, Active: cap=120
+and later Sample cap=120 entries. Measure actual FPS separately or report it as unmeasured.
+Report versions, launch method, cap readings, measured FPS and method, test duration and errors.
+Omit account details, UIDs, personal paths, registry entries, full logs and game files.

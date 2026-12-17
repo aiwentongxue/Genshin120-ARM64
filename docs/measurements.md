@@ -2,21 +2,25 @@
 
 [实测摘要与图表 / Published results](../VERIFICATION.md)
 
-以下工具用于本地复测，运行解锁器无需安装这些工具。发布包仅提供实测摘要和两张图。日志、配置摘要和原始数据请保存在本地。
+以下工具用于本地复测，运行解锁器无需安装这些工具。历史图表只对应 v1.1.0 国服。日志、配置摘要和原始数据请保存在本地。
 
-These optional tools use your own measurements. Keep logs, configuration digests and raw samples local. The release includes the summary and charts.
+These optional tools use your own measurements. Keep logs, configuration digests and raw samples local. The archived charts cover the v1.1.0 mainland China build only.
 
 ## 测量 / Capture
 
-在装有 `metalperftrace` 的 Mac 上，将游戏渲染进程的 macOS PID 传给采集脚本。使用一个新的输出文件。脚本核对进程名称及打开的客户端文件，在游戏进程退出时停止。
+最好在游戏进程出现后立刻开始采集。晚启动时可能缺少图层名称和尺寸，脚本会丢弃这类窗口。在装有 `metalperftrace` 的 Mac 上，将游戏渲染进程的 macOS PID 传给采集脚本。使用一个新的输出文件。脚本核对进程名称及打开的客户端文件，在游戏进程退出时停止。
 
-Use the macOS PID of the Windows game renderer. Choose a fresh output filename. The script checks the process identity and open client file, and stops if the renderer exits.
+Start capture as soon as the renderer appears. Samples without layer names or dimensions are discarded. Use the macOS PID of the Windows game renderer. Choose a fresh output filename. The script checks the process identity and open client file, and stops if the renderer exits.
 
 ```bash
 mkdir -p local-measurements
 python3 scripts/measure.py "$GAME_PID" local-measurements/session.ndjson --seconds 180
 python3 scripts/summarize.py --convert local-measurements/session.ndjson
 ```
+
+采集器自动区分国服和国际服。可添加参数 `--region cn` 或 `--region global` 限制采样对象。进程名称和打开的游戏文件都须与所选客户端相符。请给每次测量指定独立目录。CSV 的 region 列和图表标题会区分两服。没有该列的旧采样按国服处理。
+
+The collector identifies the PC edition automatically. Optionally restrict it with --region cn or --region global. The process and its open executable must agree. Use separate folders for each recording. The CSV and charts identify the edition. Captures from v1.1.0 default to mainland China.
 
 ## 统计 / Summarize
 
@@ -36,9 +40,9 @@ Add one row per interval. Use ISO 8601 timestamps with a UTC offset. The start i
 python3 scripts/summarize.py --report local-measurements
 ```
 
-`scripts/plot.py` 用于复现本项目的两个图表版式，需要两个标签分别为 `大世界加载后 10–130 秒` 和 `第二场景加载后 10–70 秒` 的区间，以及支持 SVG 的 macOS `sips`。只在自己的测量目录中运行，原有同名图表会被更新。
+`scripts/plot.py` 用于复现本项目的两个图表版式，支持标签为 `大世界加载后 10–130 秒`、`第二场景加载后 10–70 秒`、`窗口模式切换后 10–130 秒` 或 `内建屏切换后 10–130 秒` 的区间，可选择其中一个或多个。绘图需要支持 SVG 的 macOS `sips`。只在自己的测量目录中运行，原有同名图表会被更新。
 
-To use `python3 scripts/plot.py --report local-measurements`, provide the two interval labels above and use macOS with SVG support in `sips`. The script replaces its chart files in that folder.
+To use `python3 scripts/plot.py --report local-measurements`, provide one or more interval labels above and use macOS with SVG support in `sips`. The script replaces its chart files in that folder.
 
 ## 配置核对 / Compare settings
 
@@ -49,3 +53,7 @@ To use `python3 scripts/plot.py --report local-measurements`, provide the two in
 ```bash
 python3 scripts/snapshot.py "$BOTTLE_DIR" "$GAME_DIR" > local-measurements/before.json
 ```
+
+同一目录有两份客户端时，用 --region cn 或 --region global 指定要核对的版本。仅比较对应游戏的注册表项。缺失或无法解析的设置标为 unavailable，不能视为已核验。仅比较可用的摘要，不对外分享原始配置。
+
+When both executables are present in one directory, specify --region cn or --region global. The snapshot reads only the matching game settings. Missing or ambiguous values appear as unavailable and cannot establish that settings were unchanged. Keep raw configuration local.
