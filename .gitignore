@@ -1,0 +1,27 @@
+# Compiled and packaged output
+/build/
+/dist/
+*.exe
+*.dll
+*.o
+*.obj
+*.zip
+*.dmg
+
+# Local performance measurements and machine-specific state
+/local-measurements/
+/验证/
+*.log
+*.reg
+*.json
+*.ndjson
+*.csv
+*.ini
+
+# Desktop and editor files
+.DS_Store
+._*
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/

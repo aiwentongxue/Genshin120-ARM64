@@ -1,0 +1,30 @@
+#pragma code_page(65001)
+#include <windows.h>
+LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
+1 VERSIONINFO
+ FILEVERSION 1,1,0,0
+ PRODUCTVERSION 1,1,0,0
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE 0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080404b0"
+    BEGIN
+      VALUE "FileDescription", "原神国服 120 帧解锁器 · Windows ARM64\0"
+      VALUE "FileVersion", "1.1.0\0"
+      VALUE "InternalName", "Genshin120-ARM64\0"
+      VALUE "LegalCopyright", "Based on genshin-fps-unlock (c) 2024 RiceCake, MIT\0"
+      VALUE "OriginalFilename", "原神120帧解锁器-ARM64.exe\0"
+      VALUE "ProductName", "原神 120 帧 · ARM64\0"
+      VALUE "ProductVersion", "1.1.0\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0804, 1200
+  END
+END

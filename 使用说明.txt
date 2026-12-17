@@ -1,0 +1,38 @@
+Genshin120-ARM64 v1.1.0
+原神 PC 国服 · Windows ARM64 · 固定 120 FPS
+
+使用方法
+1. 确认原神国服能在 CrossOver Preview 的 ARM64 Wine 容器中通过 CrossArch 运行。
+2. 退出游戏和其他帧率工具，将整个压缩包解压到游戏安装目录之外。
+3. 在 CrossOver Preview 选中安装原神的容器，点击「运行命令」。
+4. 选择原神120帧解锁器-ARM64.exe，参数留空，点击「运行」。
+5. 程序会自动定位并启动国服客户端。若出现文件选择框，请选择真实的 YuanShen.exe，
+   例如 D:\Games\Genshin Impact Game\YuanShen.exe。请勿选择 macOS 替身文件。
+
+效果与恢复
+· 运行时上限固定为 120 FPS。实际显示帧率随场景负载、屏幕刷新率和原有同步设置变化。
+· 保持原有垂直同步、画质、分辨率、进程优先级和容器设置。游戏菜单可能仍显示 60。
+· 退出游戏后解锁器自动结束。下一次通过米哈游启动器启动游戏，即可使用原来的帧率限制。
+
+更新与排查
+· 等米哈游启动器完成游戏更新后再运行。程序每次依据当前安装清单和客户端结构检查兼容性。
+· 若安装清单缺失或不一致，请在米哈游启动器中检查游戏完整性。
+· 若无法确认唯一的帧率位置，程序会停止操作。可暂时通过米哈游启动器进入游戏。
+· 游戏改变帧率实现后可能需要更新解锁器。此版本只支持国服客户端，EXE 未签名。
+· 日志位于 %LOCALAPPDATA%\Genshin120-ARM64\latest.log。Active: cap=120 表示已读回上限。
+· 可选参数 --verify-client 只检查本地安装，在同一目录写入 check.log，不启动游戏。
+
+English quick start
+Use the mainland China PC client in an ARM64 CrossOver Preview bottle with CrossArch.
+Quit the game, extract this ZIP outside the game folder and choose Run Command in the same bottle.
+Run 原神120帧解锁器-ARM64.exe without arguments. Choose the actual YuanShen.exe if prompted.
+The cap is 120 FPS. Displayed FPS varies. The launcher is unsigned and exits with the game.
+For the original cap, quit the game and start it normally through the miHoYo launcher.
+
+项目主页 / Project
+https://github.com/aiwentongxue/Genshin120-ARM64
+
+来源 / Credits
+https://github.com/xiaonian233/genshin-fps-unlock
+https://github.com/xiaonian233/genshin-fps-unlock/pull/61
+MIT License · Copyright (c) 2024 RiceCake
