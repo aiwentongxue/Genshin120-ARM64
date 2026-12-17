@@ -4,9 +4,11 @@
 
 Launch either the mainland China or Global PC edition of Genshin Impact with a **120 FPS cap** on an Apple silicon Mac. One Windows ARM64 executable runs in a CrossOver Preview ARM64 Wine bottle. CrossArch runs the x64 game.
 
-**v1.2.0-rc.1 is a local test build.** The Global edition has passed simulated client tests. Gameplay, frame rate and stability on the real Global client still need confirmation. The [v1.1.0 release](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.1.0) supports mainland China only.
+**[Download v1.2.0-rc.1 for both editions (Windows ARM64 ZIP)](https://github.com/aiwentongxue/Genshin120-ARM64/releases/download/v1.2.0-rc.1/Genshin120-ARM64-v1.2.0-rc.1.zip)** · [Release notes and checksums](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.2.0-rc.1) · [Stable v1.1.0 for mainland China](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.1.0)
 
-**Mainland China test** · All 52 periodic checks over approximately 26 minutes read 120. With a 60 Hz external monitor as the primary display, the MacBook Pro's built-in 120 Hz display averaged 59.46 displayed FPS over two minutes in full screen. See [verification](VERIFICATION.md).
+The release candidate has been tested in the mainland China 7.3.0 game. Global support has passed simulated client tests. Launch, frame rate and stability on the real Global client still need verification. Use `--global --inspect` to check your Global installation before launch.
+
+**Mainland China results** · With the MacBook Pro’s 120 Hz panel set as primary, we moved the game to that panel and tested in full screen. The two-minute open-world average was 56.94 FPS. Looking up at the sky in the same session averaged 92.84 FPS for one minute, with a peak of 110 FPS in a one-second window. All 80 periodic cap checks across the two RC sessions returned 120. See the [display comparison and test conditions](VERIFICATION.md).
 
 ## Get started
 
@@ -56,6 +58,7 @@ The launcher reads local miHoYo and HoYoPlay records. It skips stale paths and g
 | Unique frame cap cannot be confirmed | Start through the official launcher until compatibility is restored. |
 | Game already running | Quit the game and any previous limiter normally before retrying. |
 | Menu still shows 60 | Check Selected, `Active: cap=120` and `Sample cap=120` in `latest.log`. Displayed FPS also depends on workload, refresh rate and synchronization. |
+| FPS stays near 60 on a high-refresh display | Check which screen actually shows the game. The game can open on a 60 Hz external screen even when the built-in panel is primary. Move the game to the intended display, return to full screen and compare the same scene. |
 
 Check **%LOCALAPPDATA%\Genshin120-ARM64** for `latest.log` during normal launches and `check.log` during inspection. If unavailable, look in the temporary directory. A new run of the same kind refreshes that log.
 

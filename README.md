@@ -4,9 +4,11 @@
 
 在 Apple 芯片 Mac 上，用同一个 Windows ARM64 程序启动原神 PC 国服或国际服，将运行时帧率上限设为 **120 FPS**。适用于 CrossOver Preview 的 ARM64 Wine 容器，游戏本身仍由 CrossArch 运行。
 
-**v1.2.0-rc.1 是双服候选版。** 国际服已完成模拟客户端测试，真实游戏帧率和稳定性待验证。[v1.1.0 正式版](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.1.0) 仅适用于国服。
+**[下载双服候选版 v1.2.0-rc.1（Windows ARM64 ZIP）](https://github.com/aiwentongxue/Genshin120-ARM64/releases/download/v1.2.0-rc.1/Genshin120-ARM64-v1.2.0-rc.1.zip)** · [发布说明与校验文件](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.2.0-rc.1) · [国服稳定版 v1.1.0](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.1.0)
 
-**本轮国服实测**　约 26 分钟的 52 次定期回读均为 120。保持外接 60 Hz 显示器为主屏，在 MacBook Pro 内建 120 Hz 屏全屏运行时，两分钟内的加权平均显示帧率为 59.46 FPS。详见[实测报告](VERIFICATION.md)。
+国服 7.3.0 已在真实游戏中验证。国际服已通过模拟客户端测试，实际启动、帧率和稳定性仍待国际服玩家验证。国际服可先用 `--global --inspect` 检查安装文件。
+
+**国服实测**　将 MacBook Pro 的 120 Hz 内建屏设为主屏，再把游戏移到内建屏全屏运行，大世界两分钟平均 56.94 FPS。保持画质和垂直同步不变，同一进程转向天空后一分钟平均 92.84 FPS，最高一秒约 110 FPS。候选版两轮国服测试共 80 次定期回读，上限均为 120。详见[多屏对照与实测条件](VERIFICATION.md)。
 
 ## 快速开始
 
@@ -56,6 +58,7 @@
 | 无法唯一确认帧率位置 | 暂时从官方启动器运行，等待兼容性更新。 |
 | 游戏已在运行 | 正常退出游戏和旧版帧率工具后再试。 |
 | 菜单仍显示 60 | 查看 `latest.log` 中的 Selected、`Active: cap=120` 和 `Sample cap=120`。实际显示帧率还受屏幕、同步和负载影响。 |
+| 选了高刷新率主屏，实际帧率仍接近 60 | 先确认游戏窗口所在的屏幕。实测中即使内建屏是主屏，游戏也可能在 60 Hz 外接屏上启动。把窗口移至目标屏幕并恢复全屏，再比较相同场景。 |
 
 日志位于 **%LOCALAPPDATA%\Genshin120-ARM64**。正常启动写入 `latest.log`，检查模式写入 `check.log`。该目录不可写时会尝试临时目录。下一次同类运行会刷新日志。
 

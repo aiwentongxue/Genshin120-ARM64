@@ -2,9 +2,9 @@
 
 [实测摘要与图表 / Published results](../VERIFICATION.md)
 
-以下工具用于本地复测，运行解锁器无需安装这些工具。历史图表只对应 v1.1.0 国服。日志、配置摘要和原始数据请保存在本地。
+以下工具用于本地复测，运行解锁器无需安装这些工具。本次图表来自国服测试，v1.1.0 的[历史结果](v1.1.0.md)单独保留。日志、配置摘要和原始数据请保存在本地。
 
-These optional tools use your own measurements. Keep logs, configuration digests and raw samples local. The archived charts cover the v1.1.0 mainland China build only.
+These optional tools use your own measurements. Keep logs, configuration digests and raw samples local. All current charts use the mainland China client. See the separate [v1.1.0 results](v1.1.0.md) for historical comparisons.
 
 ## 测量 / Capture
 
@@ -21,6 +21,12 @@ python3 scripts/summarize.py --convert local-measurements/session.ndjson
 采集器自动区分国服和国际服。可添加参数 `--region cn` 或 `--region global` 限制采样对象。进程名称和打开的游戏文件都须与所选客户端相符。请给每次测量指定独立目录。CSV 的 region 列和图表标题会区分两服。没有该列的旧采样按国服处理。
 
 The collector identifies the PC edition automatically. Optionally restrict it with --region cn or --region global. The process and its open executable must agree. Use separate folders for each recording. The CSV and charts identify the edition. Captures from v1.1.0 default to mainland China.
+
+### 多显示器 / Multiple displays
+
+分别记录启动时的主屏、游戏实际所在屏幕、刷新率和全屏或窗口模式。切屏后把新尺寸的样本划为独立区间，跳过最初 10 秒。如果两个显示器分辨率相同，单凭图层尺寸无法识别屏幕。测试不同版本时保持视角、画质与后台负载尽量一致。
+
+Record the primary display at launch, the screen that actually shows the game, refresh rate and window mode. After moving the game, start a separate interval and skip the first 10 seconds. Layer dimensions alone cannot distinguish screens with the same resolution. Keep the camera, graphics settings and background workload as consistent as possible between builds.
 
 ## 统计 / Summarize
 
