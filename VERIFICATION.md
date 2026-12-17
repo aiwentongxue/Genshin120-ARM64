@@ -6,23 +6,25 @@
 | --- | --- | --- |
 | 本机安装识别 | 7.3.0 实际安装通过，自动启动进入大世界 | 本机未安装，单独检查返回 11，未误启国服 |
 | 运行时上限 | 已回读 120 FPS，进入大世界时恢复成功 | 模拟客户端通过，真实游戏待测 |
-| 实际显示超过 60 FPS | 本轮 60 Hz 主屏未观测到 | 待测 |
-| 实际显示达到约 120 FPS | 本轮未观测到 | 待测 |
+| 实际显示超过 60 FPS | 本轮四段统计均未观测到 | 待测 |
+| 实际显示达到约 120 FPS | 本轮四段统计均未观测到 | 待测 |
 
 国际服改版作者反馈旧的国际服单服版本能启动。双服候选版的真实国际服结果须单独验证，见[国际服测试说明](国际服测试说明.txt)。
 
 ## 国服实测
 
 - 2026 年 12 月 17 日，Apple M2 Max，macOS 27.4，CrossOver Preview 20261211 / 27.0.0.41428。
-- ARM64 Wine、CrossArch、D3DMetal 和 MSync。主屏模式为 5120 × 2880、60 Hz，实际游戏 Metal 图层为 5120 × 2880。
+- ARM64 Wine、CrossArch、D3DMetal 和 MSync。外接 5120 × 2880、60 Hz 显示器始终为主屏。MacBook Pro 内建屏的当前显示模式为 3456 × 2234、120 Hz。系统显示器排列和刷新率未变。
 - 在原有容器中无参数运行，程序识别并启动国服。最初约 20 分钟的 40 次定期回读均为 120，累计设置 3 次。首次进入大世界期间，游戏将上限重置为 60，解锁器再次将其恢复到 120 并读回确认。传送完成后前 3 次回读也均为 120，累计写入次数保持为 3。
-- 保持原有显示配置和垂直同步。比对 17 项设置和文件摘要。图形配置、游戏主程序、安装清单、容器配置及原有工具等 16 项保持一致。Screenmanager 记录由原先的 3456 × 2234 全屏变为主屏的 5120 × 2880 全屏，之后随手动切换窗口变为 3200 × 1800。解锁器未设置分辨率，不写入注册表。
+- 同一个国服进程先在外接主屏运行，再由测试者移到内建屏，依次测试窗口与全屏模式。内建屏全屏切换后的前 5 次回读均为 120，没有新增设置操作。
+- 保持原有垂直同步、游戏画质和容器选项。Screenmanager 记录从原先的 3456 × 2234 全屏变为主屏的 5120 × 2880 全屏，手选窗口模式后变为 3200 × 1800，最后回到 3456 × 2234 全屏。此时 17 项配置和文件摘要与启动前全部一致。解锁器不指定分辨率，不写入注册表。
 
 | 观测区间 | 有效窗口 | 显示间隔数 | 加权平均 | 窗口中位数 | 窗口均值范围 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 大世界加载后第 10 至 130 秒 | 120 | 7,142 | 59.52 FPS | 60.00 FPS | 41.00 至 60.00 FPS |
-| 传送加载后第 10 至 70 秒 | 60 | 3,584 | 59.73 FPS | 60.00 FPS | 54.00 至 60.00 FPS |
-| 切换到窗口模式后第 10 至 130 秒 | 120 | 7,141 | 59.51 FPS | 60.00 FPS | 52.00 至 60.00 FPS |
+| 外接主屏 · 大世界加载后第 10 至 130 秒 | 120 | 7,142 | 59.52 FPS | 60.00 FPS | 41.00 至 60.00 FPS |
+| 外接主屏 · 传送加载后第 10 至 70 秒 | 60 | 3,584 | 59.73 FPS | 60.00 FPS | 54.00 至 60.00 FPS |
+| 内建屏 · 窗口模式切换后第 10 至 130 秒 | 120 | 7,141 | 59.51 FPS | 60.00 FPS | 52.00 至 60.00 FPS |
+| 内建屏 · 全屏切换后第 10 至 130 秒 | 119 | 7,076 | 59.46 FPS | 60.00 FPS | 53.45 至 60.00 FPS |
 
 ![国服大世界实际显示帧率](docs/rc1-cn-world.png)
 
@@ -30,9 +32,11 @@
 
 ![窗口模式实际显示帧率](docs/rc1-cn-window.png)
 
+![内建屏全屏实际显示帧率](docs/rc1-cn-builtin.png)
+
 使用 metalperftrace 观测实际游戏进程的 WineMetalLayer，排除启动、登录以及加载或窗口切换后的前 10 秒。每个点表示一个有效统计窗口。用显示间隔总数除以累计间隔时长计算加权平均，不填补缺失窗口。图中虚线为 120 FPS 上限。
 
-显示间隔无法单独证明引擎在屏幕之外完成的渲染帧数。当前显示条件下未验证 120 FPS 的实际输出。本次没有原版对照，不能据此推算性能提升。此前不同显示条件下的[国服 v1.1.0 测量](https://github.com/aiwentongxue/Genshin120-ARM64/blob/v1.1.0/VERIFICATION.md)单独保留。
+显示间隔无法单独证明引擎在屏幕之外完成的渲染帧数。内建屏全屏的两分钟区间有约 119 秒有效显示间隔。四段统计均未观测到实际显示突破 60 FPS，也未观测到约 120 FPS。此次从外接主屏启动后移动游戏，未将内建屏设为主屏进行冷启动对照。现有记录不能确定造成显示限制的具体原因。本次没有原版对照，不能据此推算性能提升。此前不同显示条件下的[国服 v1.1.0 测量](https://github.com/aiwentongxue/Genshin120-ARM64/blob/v1.1.0/VERIFICATION.md)单独保留。
 
 CrossOver 在测试期间反复输出 MSync 资源池耗尽警告。采样和上限回读仍在继续，未调整 MSync，也未将帧率表现归因于该警告。
 
@@ -57,6 +61,10 @@ LLVM-MinGW 20261202 UCRT · Clang 23.1.7 · Windows ARM64 PE32+ GUI · 未签名
 
 ## English summary
 
-The mainland China 7.3.0 game launched from the registered installation. The first 40 periodic checks over about 20 minutes returned a cap of 120 FPS. The launcher restored the cap during entry into the open world. The active 5120 × 2880 display ran at 60 Hz. The two-minute open-world interval averaged 59.52 displayed FPS over 120 valid windows. The first three checks after teleportation still read 120 with no additional writes. The one-minute window after teleportation averaged 59.73 displayed FPS. A separate two-minute 3200 × 1800 windowed test averaged 59.51 displayed FPS. The measured output on the 60 Hz display did not exceed 60 FPS. These display intervals do not establish the internal rendering rate. The recorded full-screen dimensions changed from 3456 × 2234 to 5120 × 2880, matching the active display, followed by a manual switch to 3200 × 1800 windowed mode. CrossOver logged MSync pool warnings. The other 16 setting and file digests were unchanged.
+The mainland China 7.3.0 client launched automatically. Its first 40 periodic checks over about 20 minutes all returned 120. The launcher restored the cap when entering the open world. It remained at 120 after teleportation and after changing displays.
+
+The 5120 × 2880 external display remained the 60 Hz primary throughout. The open-world and post-teleport intervals averaged 59.52 and 59.73 displayed FPS. On the built-in 120 Hz panel, the 3200 × 1800 window averaged 59.51 FPS and full screen at 3456 × 2234 averaged 59.46 FPS across 119 valid windows. None of the four measured intervals showed sustained output above 60 FPS. These measurements establish display cadence only. The game was moved after launch. No separate cold start with the internal panel as primary was performed.
+
+Saved display dimensions and window mode followed the manual changes. Once back in 3456 × 2234 full screen, all 17 digests matched the pre-launch values. CrossOver logged MSync pool warnings. Their effect on performance was not isolated.
 
 The Global edition passed synthetic tests, including both HoYoPlay registry keys, the selection dialog and the two shortcuts. Gameplay, the cap, displayed FPS and stability on an actual Global game remain unverified. See the [Global testing guide](国际服测试说明.txt). The unsigned Windows ARM64 executable was reproduced byte for byte from the source archive. Game updates can change compatibility.

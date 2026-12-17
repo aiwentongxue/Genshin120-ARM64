@@ -6,6 +6,8 @@
 
 **v1.2.0-rc.1 是双服候选版。** 国际服已完成模拟客户端测试，真实游戏帧率和稳定性待验证。[v1.1.0 正式版](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.1.0) 仅适用于国服。
 
+**本轮国服实测**　连续 20 分钟的 40 次定期回读均为 120。保持外接 60 Hz 显示器为主屏，在 MacBook Pro 内建 120 Hz 屏全屏运行时，两分钟内的加权平均显示帧率为 59.46 FPS。详见[实测报告](VERIFICATION.md)。
+
 ## 快速开始
 
 1. 在 CrossOver Preview 中确认目标容器类型为 ARM64，转译引擎为 CrossArch。先用官方启动器完成游戏更新并确认可以进入游戏。

@@ -21,7 +21,7 @@ PUBLIC_FILES = (
     '.gitignore', 'LICENSE', 'README.md', 'README_EN.md', 'VERIFICATION.md', '使用说明.txt',
     '国际服测试说明.txt',
     'docs/v1.1.0.md', 'docs/measurements.md', 'docs/overworld.png', 'docs/scene-change.png',
-    'docs/rc1-cn-world.png', 'docs/rc1-cn-teleport.png', 'docs/rc1-cn-window.png',
+    'docs/rc1-cn-world.png', 'docs/rc1-cn-teleport.png', 'docs/rc1-cn-window.png', 'docs/rc1-cn-builtin.png',
     'src/client_layout.h', 'src/limit.h', 'src/main.cpp', 'src/package_record.h',
     'src/platform.h', 'src/profiles.h', 'src/discovery.h', 'src/resource.h', 'src/version.rc',
     'scripts/build.sh', 'scripts/measure.py', 'scripts/package.py', 'scripts/plot.py',
