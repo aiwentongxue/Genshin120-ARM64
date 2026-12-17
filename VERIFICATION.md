@@ -15,9 +15,10 @@
 
 - 2026 年 12 月 17 日，Apple M2 Max，macOS 27.4，CrossOver Preview 20261211 / 27.0.0.41428。
 - ARM64 Wine、CrossArch、D3DMetal 和 MSync。外接 5120 × 2880、60 Hz 显示器始终为主屏。MacBook Pro 内建屏的当前显示模式为 3456 × 2234、120 Hz。系统显示器排列和刷新率未变。
-- 在原有容器中无参数运行，程序识别并启动国服。最初约 20 分钟的 40 次定期回读均为 120，累计设置 3 次。首次进入大世界期间，游戏将上限重置为 60，解锁器再次将其恢复到 120 并读回确认。传送完成后前 3 次回读也均为 120，累计写入次数保持为 3。
+- 在原有容器中无参数运行，程序识别并启动国服。游戏运行约 26 分 25 秒，52 次定期回读均为 120，累计设置 3 次。首次进入大世界期间，游戏将上限重置为 60，解锁器再次将其恢复到 120 并读回确认。传送完成后前 3 次回读也均为 120，累计写入次数保持为 3。
 - 同一个国服进程先在外接主屏运行，再由测试者移到内建屏，依次测试窗口与全屏模式。内建屏全屏切换后的前 5 次回读均为 120，没有新增设置操作。
-- 保持原有垂直同步、游戏画质和容器选项。Screenmanager 记录从原先的 3456 × 2234 全屏变为主屏的 5120 × 2880 全屏，手选窗口模式后变为 3200 × 1800，最后回到 3456 × 2234 全屏。此时 17 项配置和文件摘要与启动前全部一致。解锁器不指定分辨率，不写入注册表。
+- 保持原有垂直同步、游戏画质和容器选项。Screenmanager 记录从原先的 3456 × 2234 全屏变为主屏的 5120 × 2880 全屏，手选窗口模式后变为 3200 × 1800，最后回到 3456 × 2234 全屏。恢复全屏和退出游戏后分别核对了 17 项配置和文件摘要，两次均与启动前全部一致。解锁器不指定分辨率，不写入注册表。
+- 游戏正常退出，返回码为 0。解锁器记录退出事件后自动结束，复查未发现本次启动的游戏和解锁器进程。
 
 | 观测区间 | 有效窗口 | 显示间隔数 | 加权平均 | 窗口中位数 | 窗口均值范围 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -65,6 +66,6 @@ The mainland China 7.3.0 client launched automatically. Its first 40 periodic ch
 
 The 5120 × 2880 external display remained the 60 Hz primary throughout. The open-world and post-teleport intervals averaged 59.52 and 59.73 displayed FPS. On the built-in 120 Hz panel, the 3200 × 1800 window averaged 59.51 FPS and full screen at 3456 × 2234 averaged 59.46 FPS across 119 valid windows. None of the four measured intervals showed sustained output above 60 FPS. These measurements establish display cadence only. The game was moved after launch. No separate cold start with the internal panel as primary was performed.
 
-Saved display dimensions and window mode followed the manual changes. Once back in 3456 × 2234 full screen, all 17 digests matched the pre-launch values. CrossOver logged MSync pool warnings. Their effect on performance was not isolated.
+Saved display dimensions and window mode followed the manual changes. All 17 digests matched the pre-launch values both in 3456 × 2234 full screen and after exit. The game exited with code 0 and the launcher closed automatically. Neither process remained. CrossOver logged MSync pool warnings. Their effect on performance was not isolated.
 
 The Global edition passed synthetic tests, including both HoYoPlay registry keys, the selection dialog and the two shortcuts. Gameplay, the cap, displayed FPS and stability on an actual Global game remain unverified. See the [Global testing guide](国际服测试说明.txt). The unsigned Windows ARM64 executable was reproduced byte for byte from the source archive. Game updates can change compatibility.

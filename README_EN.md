@@ -6,7 +6,7 @@ Launch either the mainland China or Global PC edition of Genshin Impact with a *
 
 **v1.2.0-rc.1 is a local test build.** The Global edition has passed simulated client tests. Gameplay, frame rate and stability on the real Global client still need confirmation. The [v1.1.0 release](https://github.com/aiwentongxue/Genshin120-ARM64/releases/tag/v1.1.0) supports mainland China only.
 
-**Mainland China test** · All 40 periodic checks in the first 20 minutes read 120. With a 60 Hz external monitor as the primary display, the MacBook Pro's built-in 120 Hz display averaged 59.46 displayed FPS over two minutes in full screen. See [verification](VERIFICATION.md).
+**Mainland China test** · All 52 periodic checks over approximately 26 minutes read 120. With a 60 Hz external monitor as the primary display, the MacBook Pro's built-in 120 Hz display averaged 59.46 displayed FPS over two minutes in full screen. See [verification](VERIFICATION.md).
 
 ## Get started
 
